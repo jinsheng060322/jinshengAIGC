@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>锦笙 | 视频创作者</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0a14;
+            --text-primary: #e0e8ff;
+            --text-secondary: #8899bb;
+            --text-muted: #556688;
+            --accent-blue: #00aaff;
+            --accent-orange: #ff7755;
+            --font-sans: 'PingFang SC', 'Helvetica Neue', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; scrollbar-width:thin; scrollbar-color:#334466 #0a0a14; }
+        html::-webkit-scrollbar { width:4px; }
+        html::-webkit-scrollbar-track { background:#0a0a14; }
+        html::-webkit-scrollbar-thumb { background:#334466; border-radius:4px; }
+        body { font-family:var(--font-sans); background:#0a0a14; color:#e0e8ff; line-height:1.6; overflow-x:hidden; }
+
+        .side-nav {
+            position:fixed; left:24px; top:50%; transform:translateY(-50%); z-index:1000;
+            display:flex; flex-direction:column; gap:18px; padding:20px 14px;
+            background:linear-gradient(135deg, rgba(10,10,30,0.75), rgba(16,16,40,0.65));
+            backdrop-filter:blur(20px); border-radius:30px; border:1px solid rgba(0,170,255,0.18);
+            box-shadow:0 0 40px rgba(0,100,200,0.08);
+        }
+        .nav-item { display:flex; align-items:center; gap:10px; text-decoration:none; color:#556688; font-size:13px; transition:0.3s; cursor:pointer; }
+        .nav-dot { width:8px; height:8px; border-radius:50%; background:#556688; transition:0.3s; }
+        .nav-label { font-size:12px; opacity:0.8; }
+        .nav-item:hover, .nav-item.active { color:#fff; }
+        .nav-item:hover .nav-dot, .nav-item.active .nav-dot { background:#00aaff; box-shadow:0 0 16px #00aaff; }
+        .nav-item.active .nav-dot { width:10px; height:10px; }
+
+        .hero-section { position:relative; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; padding:60px 24px; }
+        .hero-video-wrapper { position:absolute; inset:0; background:#040410; z-index:0; }
+        .hero-fallback { position:absolute; inset:0; background:radial-gradient(ellipse at 28% 30%, rgba(0,150,255,0.12) 0%, transparent 50%), radial-gradient(ellipse at 72% 55%, rgba(255,100,60,0.07) 0%, transparent 50%), radial-gradient(ellipse at 45% 50%, #0c0c1a 0%, #040410 100%); animation:heroGlow 10s infinite alternate; z-index:0; }
+        .hero-fallback::before { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(0,170,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,170,255,0.025) 1px, transparent 1px); background-size:50px 50px; animation:gridShift 16s linear infinite; }
+        @keyframes heroGlow { 0%{background-position:28% 30%,72% 55%,45% 50%;} 100%{background-position:32% 25%,68% 60%,48% 52%;} }
+        @keyframes gridShift { 0%{background-position:0 0,0 0;} 100%{background-position:50px 50px,-50px 50px;} }
+
+        .hero-overlay { position:absolute; inset:0; background:linear-gradient(180deg, rgba(4,4,12,0.35) 0%, rgba(4,4,12,0.15) 30%, rgba(4,4,12,0.25) 60%, rgba(4,4,12,0.7) 100%); z-index:1; }
+
+        .hero-content { position:relative; z-index:2; display:flex; align-items:center; gap:clamp(40px,6vw,80px); max-width:1000px; width:100%; }
+        .hero-photo-wrapper { width:clamp(260px,28vw,340px); aspect-ratio:3/4; flex-shrink:0; }
+        .hero-photo { width:100%; height:100%; object-fit:cover; border-radius:16px; border:1px solid rgba(0,170,255,0.25); box-shadow:0 0 50px rgba(0,130,255,0.15); }
+        .hero-name { font-size:clamp(40px,5.5vw,72px); font-weight:300; color:#fff; margin-bottom:16px; text-shadow:0 0 30px rgba(0,160,255,0.25); }
+        .hero-bio { font-size:clamp(15px,1.6vw,19px); color:#8899bb; line-height:1.8; }
+        .hero-tags { display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
+        .hero-tag { padding:8px 20px; border-radius:20px; font-size:13px; border:1px solid rgba(0,170,255,0.35); color:#00aaff; background:linear-gradient(135deg, rgba(0,170,255,0.06), rgba(0,100,200,0.03)); backdrop-filter:blur(5px); }
+        .hero-tag:hover { border-color:#ff7755; background:linear-gradient(135deg, rgba(255,119,85,0.15), rgba(255,80,40,0.08)); color:#fff; }
+
+        .software-icons-grid { position:relative; z-index:2; display:flex; flex-direction:column; gap:10px; margin-top:30px; max-width:1200px; width:100%; }
+        .software-icons-row { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+        .software-icon { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; opacity:0.8; filter:drop-shadow(0 0 6px rgba(255,255,255,0.15)); flex-shrink:0; }
+        .software-icon img { width:38px; height:38px; object-fit:contain; border-radius:10px; opacity:1; }
+        .software-icon:hover { opacity:1; filter:drop-shadow(0 0 14px rgba(255,255,255,0.4)); }
+
+        .hero-scroll-hint { position:absolute; bottom:36px; left:50%; transform:translateX(-50%); z-index:2; display:flex; flex-direction:column; align-items:center; gap:8px; animation:fadeUpIn 1s 0.8s both, floatHint 2.5s 1.5s infinite; }
+        .hero-scroll-hint span { font-size:11px; color:#00aaff; text-transform:uppercase; }
+        .hero-scroll-line { width:1px; height:40px; background:linear-gradient(#00aaff, transparent); }
+        @keyframes floatHint { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(8px);} }
+        @keyframes fadeUpIn { from{opacity:0;transform:translateY(32px);} to{opacity:1;transform:translateY(0);} }
+
+        .slogan-section { padding:110px 24px 100px; text-align:center; background:linear-gradient(180deg, #0a0a14 0%, rgba(16,16,35,0.8) 30%, #0a0a14 100%); }
+        .slogan-text { font-family:'Ma Shan Zheng', cursive; font-size:clamp(38px,6vw,64px); background:linear-gradient(135deg, #fff 0%, #aaddff 30%, #ffaa88 70%, #fff 100%); background-size:200% 200%; -webkit-background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 20px rgba(0,170,255,0.4)); animation:gradientShift 8s infinite; }
+        @keyframes gradientShift { 0%,100%{background-position:0% 50%;} 50%{background-position:100% 50%;} }
+        .section-title { font-size:clamp(20px,2.5vw,28px); font-weight:300; color:#fff; margin-bottom:48px; text-align:center; }
+        .section-title span { color:#00aaff; }
+
+        .works-section { padding:80px 40px 100px; max-width:1300px; margin:0 auto; background:linear-gradient(180deg, #0a0a14 0%, rgba(14,14,30,0.6) 30%, #0a0a14 100%); }
+        .works-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:32px; }
+        .works-grid.collapsed .work-card:nth-child(n+7) { display:none; }
+        .work-card { aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#0a0a15; border:1px solid rgba(0,170,255,0.12); transition:0.4s; box-shadow:0 8px 30px rgba(0,0,0,0.4); position:relative; }
+        .work-card:hover { border-color:#00aaff; box-shadow:0 0 30px rgba(0,170,255,0.25); transform:translateY(-4px); }
+        .works-toggle-wrap { text-align:center; margin-top:28px; }
+        .works-toggle-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 28px; border-radius:30px; font-size:14px; border:1px solid rgba(0,170,255,0.35); color:#00aaff; background:linear-gradient(135deg, rgba(0,170,255,0.08), rgba(0,100,200,0.04)); backdrop-filter:blur(10px); cursor:pointer; transition:0.4s; }
+        .works-toggle-btn:hover { border-color:#ff7755; color:#fff; background:linear-gradient(135deg, rgba(255,119,85,0.2), rgba(200,80,40,0.1)); }
+        .works-toggle-arrow { transition:transform 0.4s; font-size:11px; }
+        .works-toggle-btn.expanded .works-toggle-arrow { transform:rotate(180deg); }
+
+        .brands-section { padding:80px 0 100px; overflow:hidden; background:linear-gradient(180deg, #0a0a14 0%, rgba(12,12,28,0.5) 50%, #0a0a14 100%); }
+        .brands-track-container { position:relative; height:220px; overflow:hidden; mask-image:linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%); }
+        .brand-tag { position:absolute; padding:10px 22px; border-radius:40px; font-size:14px; background:linear-gradient(135deg, rgba(18,18,35,0.6), rgba(22,22,40,0.5)); backdrop-filter:blur(8px); border:1px solid rgba(0,170,255,0.2); color:#00aaff; animation:brandScroll linear infinite; white-space:nowrap; }
+        .brand-tag:hover { border-color:#ff7755; background:linear-gradient(135deg, rgba(255,119,85,0.2), rgba(200,80,40,0.1)); color:#fff; animation-play-state:paused; }
+        @keyframes brandScroll { 0%{transform:translateX(-220px);} 100%{transform:translateX(calc(100vw + 220px));} }
+
+        .projects-section { padding:60px 40px 100px; max-width:900px; margin:0 auto; background:linear-gradient(180deg, #0a0a14 0%, rgba(14,14,30,0.5) 50%, #0a0a14 100%); }
+        .project-item { background:linear-gradient(135deg, rgba(18,18,35,0.45), rgba(14,14,28,0.35)); backdrop-filter:blur(10px); border-radius:12px; padding:24px; margin-bottom:16px; border:1px solid rgba(255,255,255,0.04); transition:0.3s; }
+        .project-item:hover { border-color:rgba(0,170,255,0.3); background:linear-gradient(135deg, rgba(24,24,45,0.55), rgba(18,18,35,0.45)); }
+        .project-name { font-size:18px; color:#fff; margin-bottom:6px; }
+        .project-partner { font-size:12px; color:#00aaff; font-weight:500; text-transform:uppercase; margin-bottom:8px; }
+        .project-desc { font-size:14px; color:#8899bb; }
+
+        .awards-section { padding:60px 0 100px; overflow:hidden; background:linear-gradient(180deg, #0a0a14 0%, rgba(12,12,28,0.6) 50%, #0a0a14 100%); }
+        .timeline-container { position:relative; width:100%; overflow:hidden; }
+        .timeline-track { display:flex; min-width:max-content; padding:90px 0 70px; align-items:center; animation:scrollTimeline linear infinite; }
+        .timeline-line { position:absolute; top:50%; left:40px; right:40px; height:1.5px; background:linear-gradient(90deg, transparent, rgba(0,170,255,0.2), transparent); transform:translateY(-50%); }
+        .timeline-item { display:flex; flex-direction:column; align-items:center; width:270px; flex-shrink:0; }
+        .timeline-dot { width:10px; height:10px; border-radius:50%; background:#00aaff; box-shadow:0 0 15px #00aaff; }
+        .timeline-year { font-size:13px; color:#00aaff; margin:4px 0; }
+        .timeline-card { background:linear-gradient(135deg, rgba(18,18,35,0.7), rgba(14,14,28,0.5)); backdrop-filter:blur(10px); border:1px solid rgba(0,170,255,0.12); border-radius:8px; padding:14px 12px; text-align:center; }
+        .timeline-card:hover { border-color:#00aaff; transform:translateY(-4px); }
+        .timeline-award-name { font-size:14px; color:#fff; }
+        .timeline-issuer { font-size:11px; color:#8899bb; }
+        .timeline-item.above .card-wrap { order:-1; margin-bottom:12px; }
+        .timeline-item.below .card-wrap { order:1; margin-top:12px; }
+        @keyframes scrollTimeline { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
+
+        .contact-section { padding:60px 40px 120px; text-align:center; background:linear-gradient(180deg, #0a0a14 0%, rgba(14,14,30,0.5) 50%, #0a0a14 100%); }
+        .contact-icons { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; }
+        .contact-icon-btn { width:56px; height:56px; border-radius:50%; border:1.5px solid rgba(0,170,255,0.3); background:linear-gradient(135deg, rgba(0,170,255,0.08), rgba(0,100,200,0.04)); color:#00aaff; display:flex; align-items:center; justify-content:center; transition:0.4s; cursor:pointer; text-decoration:none; }
+        .contact-icon-btn svg { width:24px; height:24px; stroke:currentColor; stroke-width:1.8; fill:none; }
+        .contact-icon-btn:hover { border-color:#ff7755; color:#ff7755; background:rgba(255,119,85,0.2); transform:translateY(-4px); }
+        .toast { position:fixed; top:30px; left:50%; transform:translateX(-50%) translateY(-120px); z-index:9999; padding:12px 24px; border-radius:40px; background:rgba(10,10,24,0.95); border:1px solid rgba(0,170,255,0.4); color:#fff; transition:0.45s; pointer-events:none; }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+        .site-footer { text-align:center; padding:40px; color:#556688; font-size:12px; border-top:1px solid rgba(255,255,255,0.03); }
+
+        .back-to-top {
+            position: fixed; bottom: 30px; right: 30px; width: 48px; height: 48px; border-radius: 50%;
+            background: linear-gradient(135deg, rgba(10,10,30,0.85), rgba(16,16,40,0.75));
+            backdrop-filter: blur(12px); border: 1.5px solid rgba(0,170,255,0.3); color: #00aaff;
+            font-size: 22px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+            z-index: 999; transition: all 0.4s ease; opacity: 0; visibility: hidden; pointer-events: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .back-to-top.show { opacity: 1; visibility: visible; pointer-events: auto; }
+        .back-to-top:hover { border-color: #ff7755; color: #ff7755; background: linear-gradient(135deg, rgba(255,119,85,0.25), rgba(200,80,40,0.15)); transform: translateY(-4px); }
+
+        @media (max-width:768px) {
+            .side-nav { display:none; }
+            .hero-content { flex-direction:column; text-align:center; }
+            .hero-photo-wrapper { width:clamp(160px,40vw,220px); }
+            .works-grid { grid-template-columns:1fr; }
+            .software-icon { width:36px; height:36px; }
+            .software-icon img { width:28px; height:28px; }
+            .back-to-top { bottom:20px; right:20px; width:42px; height:42px; font-size:20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="toast" id="toast"><span>✓</span><span id="toastMsg">已复制</span></div>
+
+<nav class="side-nav" id="sideNav">
+    <a class="nav-item active" data-target="hero"><span class="nav-dot"></span><span class="nav-label">首页</span></a>
+    <a class="nav-item" data-target="works"><span class="nav-dot"></span><span class="nav-label">作品</span></a>
+    <a class="nav-item" data-target="brands"><span class="nav-dot"></span><span class="nav-label">合作</span></a>
+    <a class="nav-item" data-target="awards"><span class="nav-dot"></span><span class="nav-label">奖项</span></a>
+    <a class="nav-item" data-target="contact"><span class="nav-dot"></span><span class="nav-label">联系</span></a>
+</nav>
+
+<section class="hero-section" id="hero">
+    <div class="hero-video-wrapper">
+        <div class="hero-fallback"></div>
+        <video class="hero-video active" muted loop playsinline></video>
+    </div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <div class="hero-photo-wrapper"><img class="hero-photo" src="https://i.ibb.co/qMjLcRHn/5-17.png" alt="锦笙个人写真"></div>
+        <div class="hero-text-area">
+            <h1 class="hero-name">锦笙</h1>
+            <p class="hero-bio">以视觉为语言，以技术为引擎。<br>深耕剪辑、调色、特效与建模渲染，同时具备计算机编程与AI Agent开发能力。<br>擅长将AIGC生成、智能体应用与无人机航拍等前沿技术融入影像创作，<br>在影视后期与创意策划的交汇处，探索下一代视觉表达的边界。<br>用代码思维解构光影，用智能工具重塑叙事。</p>
+            <div class="hero-tags">
+                <span class="hero-tag">剪辑</span><span class="hero-tag">调色</span><span class="hero-tag">动画</span><span class="hero-tag">特效</span>
+                <span class="hero-tag">AIGC</span><span class="hero-tag">视觉设计</span><span class="hero-tag">建模渲染</span><span class="hero-tag">剧本编导</span>
+                <span class="hero-tag">计算机编程</span><span class="hero-tag">无人机</span><span class="hero-tag">AI agent</span><span class="hero-tag">智能体</span>
+            </div>
+        </div>
+    </div>
+    <div class="software-icons-grid" id="softwareIconsGrid">
+        <div class="software-icons-row" id="iconsRow1"></div>
+        <div class="software-icons-row" id="iconsRow2"></div>
+    </div>
+    <div class="hero-scroll-hint"><span>SCROLL</span><div class="hero-scroll-line"></div></div>
+</section>
+
+<section class="slogan-section"><p class="slogan-text">不敢上台，你永远是观众</p></section>
+
+<section class="works-section" id="works">
+    <h2 class="section-title">作品<span>展览</span></h2>
+    <div class="works-grid collapsed" id="worksGrid"></div>
+    <div class="works-toggle-wrap">
+        <button class="works-toggle-btn" id="worksToggleBtn">
+            <span id="worksToggleText">展开全部</span>
+            <span class="works-toggle-arrow">▾</span>
+        </button>
+    </div>
+</section>
+
+<section class="brands-section" id="brands">
+    <h2 class="section-title">合作<span>品牌</span></h2>
+    <div class="brands-track-container" id="brandsTrack"></div>
+</section>
+
+<section class="projects-section" id="projects">
+    <h2 class="section-title">合作<span>项目</span></h2>
+    <div class="project-item"><div class="project-name">品牌宣传片《光影之间》</div><div class="project-partner">腾讯</div><div class="project-desc">以独特视觉语言诠释品牌理念，打造沉浸式影像体验。</div></div>
+    <div class="project-item"><div class="project-name">游戏CG《梦境回响》</div><div class="project-partner">莉莉丝</div><div class="project-desc">全流程视频创意与后期制作，呈现电影级画面质感。</div></div>
+    <div class="project-item"><div class="project-name">新品发布影像《极光》</div><div class="project-partner">字节跳动</div><div class="project-desc">从概念到成片，为产品发布会打造具有冲击力的视觉短片。</div></div>
+    <div class="project-item"><div class="project-name">《海鸥计划》毕业生技能培训</div><div class="project-partner">上海交通大学</div><div class="project-desc">担任毕业生技能培训导师，助力青年人才职业成长。</div></div>
+    <div class="project-item"><div class="project-name">"光影之巅"品牌宣传片</div><div class="project-partner">广州永途</div><div class="project-desc">为永途打造年度品牌影像，融合创意视觉与叙事节奏。</div></div>
+    <div class="project-item"><div class="project-name">创意视觉全案设计</div><div class="project-partner">达梦创意</div><div class="project-desc">从脚本到成片，提供一站式品牌视觉解决方案。</div></div>
+    <div class="project-item"><div class="project-name">新媒体短视频矩阵运营</div><div class="project-partner">乐鱼传媒</div><div class="project-desc">策划并制作系列短视频，助力品牌新媒体传播。</div></div>
+    <div class="project-item"><div class="project-name">清远非遗文化纪录片</div><div class="project-partner">清远文旅</div><div class="project-desc">深入清远，记录非遗技艺，用影像传承文化。</div></div>
+    <div class="project-item"><div class="project-name">瑶乡风情宣传片</div><div class="project-partner">连南文旅</div><div class="project-desc">展现连南瑶乡独特魅力，推动文旅融合。</div></div>
+    <div class="project-item"><div class="project-name">智能科技产品演示动画</div><div class="project-partner">剑光科技</div><div class="project-desc">为剑光科技制作产品3D演示动画与功能讲解视频。</div></div>
+    <div class="project-item"><div class="project-name">云创文化年度品牌影像</div><div class="project-partner">云创文化</div><div class="project-desc">回顾与展望，打造有温度的年度品牌纪录短片。</div></div>
+    <div class="project-item"><div class="project-name">无人机航拍与创意剪辑</div><div class="project-partner">星航无人机</div><div class="project-desc">高空视角结合特效剪辑，展示无人机应用场景。</div></div>
+    <div class="project-item"><div class="project-name">AI生成内容短视频创作</div><div class="project-partner">智瞳AI</div><div class="project-desc">利用AIGC技术高效产出创意短视频，探索AI影像新可能。</div></div>
+    <div class="project-item"><div class="project-name">虚拟现实交互体验设计</div><div class="project-partner">灵境智能</div><div class="project-desc">结合VR/AR技术，为灵境智能打造沉浸式展示内容。</div></div>
+    <div class="project-item"><div class="project-name">青少年影视教育公益片</div><div class="project-partner">青衿教育</div><div class="project-desc">策划拍摄公益短片，用影像启迪青少年成长。</div></div>
+    <div class="project-item"><div class="project-name">拾光影视年度作品集锦</div><div class="project-partner">拾光影视</div><div class="project-desc">精选年度佳作，剪辑成集锦视频，传递光影力量。</div></div>
+</section>
+
+<section class="awards-section" id="awards">
+    <h2 class="section-title">奖项<span>&amp;</span>证书</h2>
+    <div class="timeline-container" id="timelineContainer">
+        <div class="timeline-line"></div>
+        <div class="timeline-track" id="timelineTrack"></div>
+    </div>
+</section>
+
+<section class="contact-section" id="contact">
+    <h2 class="section-title">取得<span>联系</span></h2>
+    <div class="contact-icons">
+        <button class="contact-icon-btn" data-copy="tjq060322"><svg viewBox="0 0 24 24"><path d="M8.5 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/><path d="M15.5 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/><path d="M3 8.5c0-3.5 3.5-6 8-6s8 2.5 8 6c0 2.5-1.5 4.5-4 5.5l-4 2.5v-2.5c-4.5 0-8-2.5-8-5.5z"/></svg></button>
+        <button class="contact-icon-btn" data-copy="2151570481"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="7" ry="5"/><path d="M12 11c3 0 5-2 5-5s-2-5-5-5-5 2-5 5 2 5 5 5z"/><circle cx="10" cy="7" r="0.8" fill="currentColor"/><circle cx="14" cy="7" r="0.8" fill="currentColor"/></svg></button>
+        <a class="contact-icon-btn" href="mailto:tjq060322@qq.com"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/></svg></a>
+        <a class="contact-icon-btn" href="#"><svg viewBox="0 0 24 24"><path d="M4 4l7 9-7 7h1.5l6-6.5 5 6.5H21l-7-9 6.5-7H19l-5.5 6L9 4H4z" fill="currentColor"/></svg></a>
+    </div>
+</section>
+
+<footer class="site-footer">&copy; 2024 锦笙 JinSheng. All rights reserved.</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="回到顶部">↑</button>
+
+<script>
+(function(){
+    const toast=document.getElementById('toast'), toastMsg=document.getElementById('toastMsg');
+    let t;
+    function showToast(m){clearTimeout(t);toastMsg.textContent=m;toast.classList.add('show');t=setTimeout(()=>toast.classList.remove('show'),2200)}
+    document.querySelectorAll('.contact-icon-btn[data-copy]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const c=b.dataset.copy;navigator.clipboard?.writeText(c).then(()=>showToast('已复制: '+c)).catch(()=>showToast('复制失败'))}));
+
+    // 34个软件图标数据
+    const allImages=[
+        'https://i.ibb.co/hxnhTrzj/5-22.png','https://i.ibb.co/LdNX69Xz/5-22-1.png','https://i.ibb.co/Q1FLwTr/5-22-2.png',
+        'https://i.ibb.co/vC5dXCtN/5-22-3.png','https://i.ibb.co/DHdQHmbX/5-22-4.png','https://i.ibb.co/tP4pCJK2/5-22-5.png',
+        'https://i.ibb.co/NnT0T6gw/5-22-6.png','https://i.ibb.co/xK4jGnrB/5-22-7.png','https://i.ibb.co/39qcnCvn/5-22-8.png',
+        'https://i.ibb.co/7tB0fgVK/5-22-9.png','https://i.ibb.co/5hnhBJf5/5-22-10.png','https://i.ibb.co/B5jD3PpQ/5-22-11.png',
+        'https://i.ibb.co/RkJs0GVf/5-22-12.png','https://i.ibb.co/Q3X1hyr0/5-22-13.png','https://i.ibb.co/LDWYVmCN/5-22-14.png',
+        'https://i.ibb.co/Dg9Ssg20/5-22-15.png','https://i.ibb.co/SF1Z6M4/5-22-16.png',
+        'https://i.ibb.co/jvcZknSS/5-22-35.png','https://i.ibb.co/Q3Jfy2n6/5-22-18.png',
+        'https://i.ibb.co/N2RPsDNq/5-22-19.png','https://i.ibb.co/kFHV11x/5-22-20.png',
+        'https://i.ibb.co/9mRtFqFs/5-22-21.png','https://i.ibb.co/bRHdrqfq/5-22-22.png',
+        'https://i.ibb.co/0Rrv19nh/5-22-23.png','https://i.ibb.co/SwLZbNZn/5-22-24.png',
+        'https://i.ibb.co/qYShxnMB/5-22-25.png','https://i.ibb.co/ym3shZVK/5-22-26.png',
+        'https://i.ibb.co/6RhX9Fnx/5-22-28.png','https://i.ibb.co/XZmyc8sG/5-22-29.png',
+        'https://i.ibb.co/6cVfT5zq/5-22-30.png','https://i.ibb.co/k65hWjKQ/5-22-32.png',
+        'https://i.ibb.co/DP547KRZ/5-22-33.png','https://i.ibb.co/3m1xyvQF/5-22-34.png',
+        'https://i.ibb.co/tPH9vHHN/5-22-36.png'
+    ];
+    const row1=document.getElementById('iconsRow1'), row2=document.getElementById('iconsRow2');
+    allImages.forEach((src,i)=>{
+        const div=document.createElement('div'); div.className='software-icon';
+        const img=document.createElement('img'); img.src=src; img.alt='软件图标'; img.loading='lazy';
+        div.appendChild(img);
+        if(i<17) row1.appendChild(div); else row2.appendChild(div);
+    });
+
+    // ========== 作品列表：原有19个 + 新增5个 = 共24个 ==========
+    const works=[
+        // 原有19个
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV15jLL6rEH8&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV17gLL61Ez7&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV17VL76HE2W&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1bYL76BE1b&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1VWL76yEgn&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1BtLA61EEb&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV178LA65EHx&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1deLA6rEMm&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1zgLK69ES7&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1htLK6GETa&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1LjLS6zE16&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV18tLS6wEZV&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV13sLS6PEo8&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV17RLS6CEwZ&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1dFLD6uEFg&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1UBLh6rEET&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1XbLh6mEyh&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1DeLh65EJ2&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV13aLh62Erf&loop=1&autoplay=0'},
+        // ========== 新增的5个 ==========
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV12wLh6TEUQ&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1d4LY6oE47&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1JJLY6YE7R&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV17pLY6hED7&loop=1&autoplay=0'},
+        {type:'iframe', src:'https://player.bilibili.com/player.html?bvid=BV1SzLY6UEae&loop=1&autoplay=0'}
+    ];
+
+    function createWorkCard(w){
+        const c=document.createElement('div'); c.className='work-card';
+        if(w.type==='iframe') c.innerHTML=`<iframe src="${w.src}" frameborder="0" allow="autoplay; fullscreen" allowfullscreen style="position:absolute;top:0;left:0;width:100%;height:100%;"></iframe>`;
+        else { c.innerHTML=`<video class="work-video" src="${w.src||''}" muted loop playsinline></video>`; const v=c.querySelector('video'); if(v) c.addEventListener('click',()=>{v.paused?v.play():v.pause()}); }
+        return c;
+    }
+    const worksGrid=document.getElementById('worksGrid');
+    works.forEach(w=>worksGrid.appendChild(createWorkCard(w)));
+
+    const toggleBtn=document.getElementById('worksToggleBtn'), toggleText=document.getElementById('worksToggleText');
+    let expanded=false;
+    toggleBtn.addEventListener('click',()=>{
+        expanded=!expanded;
+        if(expanded){ worksGrid.classList.remove('collapsed'); toggleText.textContent='收起'; toggleBtn.classList.add('expanded'); }
+        else { worksGrid.classList.add('collapsed'); toggleText.textContent='展开全部'; toggleBtn.classList.remove('expanded'); }
+    });
+
+    const brands=['比亚迪','腾讯','字节跳动','莉莉丝','幻塔','网易游戏','米哈游','鹰角网络','广州永途','达梦创意','乐鱼传媒','清远文旅','连南文旅','剑光科技','云创文化','光影工坊','映画创意','像素视界','黑镜特效','墨影动画','星航无人机','智瞳AI','灵境智能','青衿教育','云帆传媒','南风文旅','拾光影视','博雅设计','锐界视觉','无界映画','极视文化','万象互动','深蓝科技','追光动画','创想云','维度视界','白泽智能','天工开物'];
+    const brandsTrack=document.getElementById('brandsTrack');
+    function createBrandTags(){
+        brandsTrack.innerHTML='';
+        const h=brandsTrack.offsetHeight||220;
+        brands.forEach((name,i)=>{
+            const tag=document.createElement('span'); tag.className='brand-tag'; tag.textContent=name;
+            let top=i<20?10+i*(h/21)+(Math.random()-0.5)*18:8+(i-20)*(h/18.5)+(Math.random()-0.5)*16;
+            top=Math.max(8,Math.min(h-44,top));
+            tag.style.top=top+'px';
+            const dur=20+Math.random()*20;
+            tag.style.animationDuration=dur+'s';
+            tag.style.animationDelay=-(Math.random()*dur)+'s';
+            brandsTrack.appendChild(tag);
+        });
+    }
+    createBrandTags(); window.addEventListener('resize',createBrandTags);
+
+    // 奖项数据（无限滚动时间轴）
+    const awards=[
+        {name:'AIGC应用工程师职业技术证书',issuer:'工业和信息化部教育与考试中心',time:'2026.03'},
+        {name:'苏州《古籍活现》AI创作大赛一等奖',issuer:'苏州市文化旅游局',time:'2026.03'},
+        {name:'AI视界·影像中国短视频创作大赛三等奖',issuer:'360集团 华为云',time:'2026.02'},
+        {name:'人工智能训练师',issuer:'工业和信息化部教育与考试中心',time:'2026.01'},
+        {name:'人工智能训练师',issuer:'达摩院-机器智能技术事业部',time:'2025.12'},
+        {name:'第三届献出你的光创作嘉年华四等奖',issuer:'快手',time:'2025.12'},
+        {name:'WSXA x Hailuo AI 电影竞赛三等奖',issuer:'MINIMAX',time:'2025.10'},
+        {name:'第六届马栏山杯国际音视频算法大赛(AIGC创作赛)二等奖',issuer:'湖南省委宣传部',time:'2025.09'},
+        {name:'全媒体运营师',issuer:'国家广播电视总局广播影视人才交流中心',time:'2025.08'},
+        {name:'百度智能云生成式AI资深认证工程师',issuer:'北京百度网讯科技有限公司',time:'2025.07'},
+        {name:'哥伦比亚大学Open AI证书',issuer:'哥伦比亚大学工业科技部',time:'2025.07'},
+        {name:'Gemini Certified Educator(谷歌Gemini教育者证书)',issuer:'Google for Education',time:'2025.07'},
+        {name:'全国广播电视和网络视听行业教育培训证书',issuer:'国家广播电视总局人事司',time:'2025.04'},
+        {name:'第二届连南最美瑶乡创作大赛一等奖',issuer:'连南瑶族自治县文旅局 连南广播电视台',time:'2025.03'},
+        {name:'第六届让非遗活过来短视频嘉年华三等奖',issuer:'广东省文化旅游部 广东广播电视台',time:'2024.11'},
+        {name:'DaVinci Resolve 认证调色师',issuer:'Blackmagic Design',time:'2024.07'},
+        {name:'清远阳光计划·反校园霸凌微电影短片大奖赛一等奖',issuer:'清远市委教育部 清远市宣传部',time:'2024.07'},
+        {name:'我的校园时光创作赛二等奖',issuer:'清远市委教育部 清远市宣传部',time:'2024.05'},
+        {name:'新片场年度创作人',issuer:'新片场社区',time:'2024.01'}
+    ];
+    const trackEl=document.getElementById('timelineTrack');
+    function buildItem(a,up){
+        const d=document.createElement('div'); d.className=`timeline-item ${up?'above':'below'}`;
+        d.innerHTML=`<div class="card-wrap"><div class="timeline-card"><div class="timeline-award-name">${a.name}</div><div class="timeline-issuer">${a.issuer}</div></div></div><div class="timeline-dot"></div><div class="timeline-year">${a.time}</div>`;
+        return d;
+    }
+    const frag=document.createDocumentFragment();
+    awards.forEach((a,i)=>frag.appendChild(buildItem(a,i%2===0)));
+    trackEl.appendChild(frag);
+    trackEl.appendChild(trackEl.cloneNode(true));
+    const totalWidth=trackEl.scrollWidth/2;
+    trackEl.style.animationDuration=(totalWidth/50)+'s';
+
+    // 侧边导航与滚动监听
+    const sIds=['hero','works','brands','awards','contact'];
+    const sn=document.querySelectorAll('.side-nav .nav-item');
+    function updateNav(id){ sn.forEach(i=>i.classList.toggle('active',i.dataset.target===id)); }
+    const nObs=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting)updateNav(e.target.id)})},{rootMargin:'-30% 0px -60% 0px'});
+    sIds.forEach(id=>{const el=document.getElementById(id);if(el)nObs.observe(el)});
+    function scrollTo(id){const el=document.getElementById(id);if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.pageYOffset,behavior:'smooth'})}
+    sn.forEach(i=>i.addEventListener('click',e=>{e.preventDefault();scrollTo(i.dataset.target)}));
+    updateNav('hero');
+
+    // 回到顶部按钮
+    const backToTopBtn = document.getElementById('backToTop');
+    function toggleBackToTop() {
+        if (window.scrollY > 300) backToTopBtn.classList.add('show');
+        else backToTopBtn.classList.remove('show');
+    }
+    window.addEventListener('scroll', toggleBackToTop);
+    backToTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    toggleBackToTop();
+})();
+</script>
+</body>
+</html>
